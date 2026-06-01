@@ -1,0 +1,1177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Unified Attention Framework v1.4 — CSP App</title>
+<style>
+  :root {
+    --bg: #fbf9f5;
+    --panel: #ffffff;
+    --ink: #1a1a1a;
+    --ink-soft: #4a4a4a;
+    --muted: #8a8682;
+    --line: #ece7df;
+    --line-strong: #d8d2c7;
+    --accent: #c2410c;        /* warm orange */
+    --accent-soft: #fff1e6;
+    --rule: #166534;
+    --rule-soft: #ecfdf5;
+    --forbid: #b91c1c;
+    --forbid-soft: #fef2f2;
+    --nuance: #6b21a8;
+    --nuance-soft: #faf5ff;
+    --example: #1e40af;
+    --example-soft: #eff6ff;
+    --code-bg: #1f1d1a;
+    --code-ink: #f5f0e6;
+    --hi: #fde68a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  .layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+  nav.toc {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 28px 22px; background: var(--panel); border-right: 1px solid var(--line);
+    font-size: 13px;
+  }
+  nav.toc .brand { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 6px; }
+  nav.toc .title { font-weight: 600; font-size: 15px; color: var(--ink); margin-bottom: 4px; }
+  nav.toc .ver { color: var(--accent); font-size: 12px; font-weight: 600; margin-bottom: 22px; }
+  nav.toc a { display: block; padding: 5px 8px; color: var(--ink-soft); text-decoration: none;
+    border-radius: 4px; margin: 1px 0; }
+  nav.toc a:hover { background: var(--accent-soft); color: var(--accent); }
+  nav.toc a.sub { padding-left: 22px; font-size: 12.5px; color: var(--muted); }
+  nav.toc h4 { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); margin: 18px 0 6px; font-weight: 600; }
+  main { padding: 48px 64px 120px; max-width: 980px; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.02em; font-weight: 700; }
+  h2 { font-size: 24px; margin: 56px 0 12px; padding-top: 14px; border-top: 1px solid var(--line);
+    letter-spacing: -0.01em; font-weight: 700; }
+  h2:first-of-type { border: none; padding-top: 0; }
+  h2 .anchor { color: var(--accent); font-weight: 700; margin-right: 10px; }
+  h3 { font-size: 17px; margin: 28px 0 8px; font-weight: 700; color: var(--ink); }
+  h4 { font-size: 14px; margin: 18px 0 6px; font-weight: 700; color: var(--ink-soft);
+    text-transform: uppercase; letter-spacing: 0.05em; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  strong { color: var(--ink); }
+  code { background: #f3eee5; padding: 1px 6px; border-radius: 3px; font-size: 13px;
+    font-family: "SF Mono", Menlo, Consolas, monospace; color: #863a0c; }
+  pre { background: var(--code-bg); color: var(--code-ink); padding: 18px 20px; border-radius: 8px;
+    overflow-x: auto; font-size: 13px; line-height: 1.55; margin: 14px 0;
+    font-family: "SF Mono", Menlo, Consolas, monospace; }
+  pre code { background: none; color: inherit; padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.5px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f3eee5; font-weight: 600; font-size: 12.5px; color: var(--ink-soft); }
+  tr:hover td { background: #faf6ee; }
+
+  .header-card { background: linear-gradient(135deg, #fff8ef 0%, #ffeed8 100%);
+    border: 1px solid var(--line-strong); border-radius: 12px; padding: 28px 32px; margin: 8px 0 36px; }
+  .header-card .meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px;
+    font-size: 12.5px; color: var(--ink-soft); }
+  .header-card .meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .header-card .meta b { color: var(--accent); font-weight: 600; }
+
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px;
+    font-weight: 600; letter-spacing: 0.02em; vertical-align: middle; margin-left: 8px; }
+  .pill.locked { background: var(--rule-soft); color: var(--rule); border: 1px solid #bbf7d0; }
+  .pill.gated { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+  .pill.tbd { background: var(--nuance-soft); color: var(--nuance); border: 1px solid #e9d5ff; }
+
+  .callout { border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 14px 18px;
+    margin: 14px 0; background: var(--accent-soft); }
+  .callout.rule { border-left-color: var(--rule); background: var(--rule-soft); }
+  .callout.example { border-left-color: var(--example); background: var(--example-soft); }
+  .callout.forbid { border-left-color: var(--forbid); background: var(--forbid-soft); }
+  .callout.nuance { border-left-color: var(--nuance); background: var(--nuance-soft); }
+  .callout .label { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    font-weight: 700; margin-bottom: 4px; }
+  .callout.rule .label { color: var(--rule); }
+  .callout.example .label { color: var(--example); }
+  .callout.forbid .label { color: var(--forbid); }
+  .callout.nuance .label { color: var(--nuance); }
+  .callout > :last-child { margin-bottom: 0; }
+  .callout > :first-child + * { margin-top: 4px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 14px 0; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px; }
+  .card .num { font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 0.1em;
+    text-transform: uppercase; }
+  .card h5 { margin: 4px 0 8px; font-size: 16px; font-weight: 700; }
+  .card .desc { font-size: 13.5px; color: var(--ink-soft); }
+
+  .level-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px; position: relative; }
+  .level-card.l1 { border-top: 3px solid #16a34a; }
+  .level-card.l2 { border-top: 3px solid #d97706; }
+  .level-card.l3 { border-top: 3px solid #b91c1c; }
+  .level-card .lvl { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; }
+  .level-card.l1 .lvl { color: #16a34a; }
+  .level-card.l2 .lvl { color: #d97706; }
+  .level-card.l3 .lvl { color: #b91c1c; }
+  .level-card h5 { margin: 4px 0 8px; font-size: 15px; }
+  .level-card ul { padding-left: 18px; font-size: 13px; color: var(--ink-soft); }
+
+  .flow {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 22px; margin: 16px 0;
+  }
+  .flow .step { display: flex; gap: 14px; align-items: flex-start; padding: 10px 0; }
+  .flow .step .dot { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--accent);
+    color: white; font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  .flow .step .body { flex: 1; }
+  .flow .step .body b { display: block; font-size: 14px; }
+  .flow .step .body span { font-size: 13px; color: var(--ink-soft); }
+  .flow .arrow { padding-left: 14px; color: var(--muted); font-size: 18px; line-height: 0.5; }
+
+  .quiz-mock { background: white; border: 2px solid var(--line-strong); border-radius: 14px;
+    padding: 22px; max-width: 360px; margin: 14px auto; box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
+  .quiz-mock .q { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+  .quiz-mock .opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; font-size: 14px; }
+  .quiz-mock .opt.correct { border-color: var(--rule); background: var(--rule-soft); }
+  .quiz-mock .opt .radio { width: 16px; height: 16px; border: 2px solid var(--muted);
+    border-radius: 50%; flex: 0 0 16px; }
+  .quiz-mock .opt.correct .radio { border-color: var(--rule); background: var(--rule);
+    box-shadow: inset 0 0 0 3px white; }
+  .quiz-mock .cta { background: var(--accent); color: white; text-align: center;
+    padding: 12px; border-radius: 8px; font-weight: 600; margin-top: 12px; }
+
+  .surface-row { display: grid; grid-template-columns: 160px 1fr; gap: 14px; padding: 12px 0;
+    border-bottom: 1px solid var(--line); }
+  .surface-row:last-child { border: none; }
+  .surface-row .name { font-weight: 700; color: var(--ink); }
+  .surface-row .role { font-size: 13px; color: var(--ink-soft); }
+
+  .hi-text { font-family: "Noto Sans Devanagari", -apple-system, sans-serif; }
+
+  .footer { margin-top: 80px; padding: 28px 0; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 12.5px; }
+  .footer .versions { font-style: italic; }
+
+  /* Locked decisions section */
+  .lock-banner {
+    background: linear-gradient(135deg, #052e16 0%, #14532d 100%);
+    color: #ecfdf5; border-radius: 12px; padding: 24px 28px; margin: 8px 0 24px;
+  }
+  .lock-banner .label { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #86efac; font-weight: 700; }
+  .lock-banner h3 { color: white; font-size: 22px; margin: 6px 0 4px; }
+  .lock-banner .meta { color: #bbf7d0; font-size: 13px; }
+  .lock-banner .meta b { color: white; }
+
+  table.locks { font-size: 13px; }
+  table.locks th { background: #052e16; color: #bbf7d0; }
+  table.locks td.pc { font-weight: 700; color: var(--rule); white-space: nowrap;
+    font-family: "SF Mono", Menlo, Consolas, monospace; }
+  table.locks td.dec { color: var(--ink); }
+  table.locks td.ref { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  table.locks tr td { vertical-align: top; }
+
+  .v1lock {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+    background: var(--rule-soft); color: var(--rule); border: 1px solid #bbf7d0;
+    border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .v1lock::before { content: "🔒"; font-size: 10px; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+    main { padding: 32px 24px 100px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc">
+    <div class="brand">Wiom · CSP App</div>
+    <div class="title">Unified Attention Framework</div>
+    <div class="ver">v1.4 · Locked</div>
+
+    <h4>v1 Build</h4>
+    <a href="#amend14" style="color:var(--accent);font-weight:600;">▸ v1.4 Amendment</a>
+    <a href="#locked" style="color:var(--accent);font-weight:600;">▸ Locked Decisions</a>
+
+    <h4>Foundation</h4>
+    <a href="#tldr">In 60 seconds</a>
+    <a href="#owners">What to do</a>
+    <a href="#s1">§1 Objective</a>
+    <a href="#s2">§2 Core Principle</a>
+
+    <h4>Classification</h4>
+    <a href="#s3">§3 Source classes</a>
+    <a href="#s4">§4 Lifetime classes</a>
+    <a href="#s4a">§4a Belief-break quiz</a>
+    <a href="#s4a" class="sub">v1 belief-break list</a>
+    <a href="#s4a" class="sub">Proof moments</a>
+
+    <h4>Surfaces</h4>
+    <a href="#s5">§5 Attention channels</a>
+    <a href="#s5" class="sub">Home feed</a>
+    <a href="#s5" class="sub">Bell spec</a>
+    <a href="#s5" class="sub">Push</a>
+    <a href="#s6">§6 Surface selection</a>
+
+    <h4>Intensity</h4>
+    <a href="#s7">§7 Intensity ladder</a>
+    <a href="#s8">§8 Install/Service rules</a>
+    <a href="#s9">§9 Full-screen vs heads-up</a>
+    <a href="#s10">§10 Outside notification</a>
+
+    <h4>Behavior</h4>
+    <a href="#s11">§11 Stable layout</a>
+    <a href="#s12">§12 Memory rules</a>
+    <a href="#s13">§13 Priority resolution</a>
+
+    <h4>Programs</h4>
+    <a href="#s14">§14 Capability Intervention</a>
+    <a href="#s15">§15 Wiom↔CSP comms</a>
+    <a href="#s16">§16 Help</a>
+
+    <h4>System</h4>
+    <a href="#s17">§17 Never do</a>
+    <a href="#s18">§18 Architecture</a>
+    <a href="#s19">§19 Final lock</a>
+  </nav>
+
+  <main>
+    <div class="header-card">
+      <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);font-weight:700;">CSP App · Doctrine</div>
+      <h1 style="margin-top:6px;">Unified Attention Framework</h1>
+      <div style="font-size:15px;color:var(--ink-soft);max-width:680px;margin-top:6px;">
+        The CSP has one brain. The app should have one attention system. Everything that asks for attention — tasks, state changes, messages, programs — must pass through the same rules.
+      </div>
+      <div class="meta">
+        <span><b>Version</b> v1.3 + v1.4 amendment</span>
+        <span><b>Status</b> Locked</span>
+        <span><b>Source</b> Unified_Attention_Framework_v1_1.md</span>
+        <span><b>Surfaces</b> Home feed · Bell · Push · Owning surface</span>
+      </div>
+    </div>
+
+    <h2 id="amend14" style="border-top:none;padding-top:0;margin-top:12px;">v1.4 Amendment <span class="pill locked">LOCKED 2026-04-30</span></h2>
+    <div class="lock-banner" style="background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);">
+      <div class="label" style="color:#c7d2fe;">Locked 2026-04-30 · Amends v1.3 · 6 changes</div>
+      <h3>v1.3 content unchanged except where explicitly replaced</h3>
+      <div class="meta" style="color:#c7d2fe;">
+        Source: <b style="color:#fff;">docs/features/attention-framework/Unified_Attention_Framework_Amendment_v1_4.md</b><br/>
+        Schema rename + intensity ladder split + Level-3 matrix provisioned + §8a notification reference table.
+      </div>
+    </div>
+
+    <table class="locks">
+      <thead>
+        <tr>
+          <th>Change</th>
+          <th>What changed</th>
+          <th>Code impact (v1 mock)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="pc">C1</td>
+          <td><b><code>is_first_occurrence</code> → <code>occurrence_number</code></b> (int, 1-indexed). Belief break fires when <code>occurrence_number == 1</code>. Future rules use <code>&gt; N</code> for escalated behavior.</td>
+          <td>KDocs + comments updated in 5 .kt files. Mock store unchanged (boolean ≡ <code>== 1</code>). Backend contract field renamed in IMPLEMENTATION_PLAN §3b.</td>
+        </tr>
+        <tr>
+          <td class="pc">C2</td>
+          <td><b>Level 2 → 2a (silent) + 2b (sound + vibration).</b> New work arrival gets sound in v1 — not gated. CSP is in the field; silent push = missed work.</td>
+          <td><code>IntensityLevel</code> enum split: <code>PUSH_SILENT</code> + <code>PUSH_SOUND</code>. v1 mock doesn't fire pushes — values are spec only. v3 dispatcher consumes.</td>
+        </tr>
+        <tr>
+          <td class="pc">C3</td>
+          <td><b>Level 3 = 2×2 matrix</b> (sound × dismissibility): 3a / 3a-ND / 3b / 3b-ND. Provisioned per use-case. None active in v1.</td>
+          <td><code>IntensityLevel</code> enum extends to all 4 sub-levels: <code>OVERLAY_3A</code>, <code>OVERLAY_3A_ND</code>, <code>OVERLAY_3B</code>, <code>OVERLAY_3B_ND</code>.</td>
+        </tr>
+        <tr>
+          <td class="pc">C4</td>
+          <td><b>§8 install/service/pickup rules:</b> new arrival = 2b, updates = 2a, SLA breach = 2b + 1 repeat (15 min before).</td>
+          <td>Doc-only for v1. v3 push handler will use this. Logged in IMPLEMENTATION_PLAN.</td>
+        </tr>
+        <tr>
+          <td class="pc">C5</td>
+          <td><b>NEW §8a Notification Reference Table</b> — 14 scenarios × {Push, Sound, Vibration, Overlay, Repeat, Tap destination}. Single engineering source.</td>
+          <td>Doc-only for v1. v3 dispatcher implements directly from this table.</td>
+        </tr>
+        <tr>
+          <td class="pc">C6</td>
+          <td><b>SLA breach repeat reminder:</b> 1 repeat, 15 min before, server-gated (skipped if CSP already acted).</td>
+          <td>Doc-only for v1 (no SLA scenarios in mock yet). Captured in plan.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout rule">
+      <div class="label">Net behavioural change in v1 mock build</div>
+      <p><b>Zero.</b> The mock APK doesn't fire push notifications, so Changes 2–6 are spec-only for now. Change 1 is a schema rename — internal mock store semantics are equivalent (<code>boolean per type</code> ≡ <code>occurrence_number == 1</code>). Atomic belief-break flow, bell mechanics, and all 10 PC locks unchanged. Build re-verified clean against amended spec.</p>
+    </div>
+
+    <h2 id="locked">v1 Implementation Decisions <span class="pill locked">All 10 LOCKED</span></h2>
+
+    <div class="lock-banner">
+      <div class="label">Locked 2026-04-29 · Branch attention-v1</div>
+      <h3>10 of 10 Pending Clarifications resolved</h3>
+      <div class="meta">
+        Repo: <b>wiom-csp-app-release-03</b> · Source of truth:
+        <b>docs/features/attention-framework/FEATURE_STATUS.md</b><br/>
+        v1 mock build is unblocked. PC-4 chose to keep §4a + §17.
+      </div>
+    </div>
+
+    <table class="locks">
+      <thead>
+        <tr>
+          <th>PC</th>
+          <th>Question</th>
+          <th>Locked decision</th>
+          <th>Doctrine ref</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="pc">PC-1</td>
+          <td>Bell entry point</td>
+          <td class="dec"><b>Top-app-bar icon, home shell only.</b> No drawer entry, no per-screen icon. Opens <code>BellRoute</code>.</td>
+          <td class="ref">§5b · §6</td>
+        </tr>
+        <tr>
+          <td class="pc">PC-2</td>
+          <td>Bell badge scope</td>
+          <td class="dec"><b>Badge visible on home shell only.</b> Other screens have no bell, no badge. <code>AttentionRepository.unreadCount</code> consumed only by home-shell top app bar.</td>
+          <td class="ref">§5b</td>
+        </tr>
+        <tr>
+          <td class="pc">PC-3</td>
+          <td>When does belief-break fire?</td>
+          <td class="dec"><b>Foreground only.</b> Dispatcher checks <code>ProcessLifecycleOwner.RESUMED</code>. Cold-start lands on push deep-link target normally; queued belief-break fires after the user is settled.</td>
+          <td class="ref">§4 · §4a</td>
+        </tr>
+        <tr style="background:#f7faff;">
+          <td class="pc">PC-4</td>
+          <td>Quiz wrong-answer flow</td>
+          <td class="dec"><b>Doctrine kept (option a).</b> Wrong → correction shown + correct option highlighted in green + one CTA <span class="hi-text">[ठीक है]</span> → belief-break complete forever. <b>No restart. No retry. No loop.</b><br/>
+            <span style="font-size:12px;color:var(--muted);">Backend payload <code>correction_text_hi: String?</code> (nullable); UI fallback template <span class="hi-text">"सही जवाब: {correct option label}"</span> when null.</span></td>
+          <td class="ref">§4a · §17</td>
+        </tr>
+        <tr>
+          <td class="pc">PC-5</td>
+          <td>Proof-moment visual</td>
+          <td class="dec"><b>3dp side-bar on left edge</b> of proof-moment row. Calm tones — credit-green for credits, NetBox-orange for debits. Persists 7 days then drops to standard. New shared component <code>ProofMomentRowDecoration</code> in Component Registry.</td>
+          <td class="ref">§4a (proof moments)</td>
+        </tr>
+        <tr>
+          <td class="pc">PC-6</td>
+          <td>Bell archive policy</td>
+          <td class="dec"><b>Tap → grey → 7 days → auto-archive.</b> One retention rule for all bell items. No item-type-specific behavior.</td>
+          <td class="ref">§5b</td>
+        </tr>
+        <tr>
+          <td class="pc">PC-7</td>
+          <td>Heads-up template (gated)</td>
+          <td class="dec"><b>Identity line: full</b> (from backend, untruncated). <b>Attention line: truncated to 60 chars</b> with ellipsis (app-side). Both fields untruncated in payload; truncation applied only in heads-up render.</td>
+          <td class="ref">§7 · §10</td>
+        </tr>
+        <tr>
+          <td class="pc">PC-8</td>
+          <td>Open-bell read behavior</td>
+          <td class="dec"><b>Tap-only marks read.</b> Opening the bell is a no-op for read state. Only <code>BellViewModel.onItemTap()</code> fires <code>markRead()</code>. Badge stays until user actually engages with a row.</td>
+          <td class="ref">§5b</td>
+        </tr>
+        <tr>
+          <td class="pc">PC-9</td>
+          <td>QA reset mechanism</td>
+          <td class="dec"><b>All four paths.</b> AttentionDebugPanel: (a) master "reset all belief-breaks", (b) per-event reset × 5, (c) per-event "trigger now" × 5. Plus deep-link <code>/debug/attention?reset=all</code> for QA scripts. Mock + staging variants only.</td>
+          <td class="ref">§4a impl owners</td>
+        </tr>
+        <tr>
+          <td class="pc">PC-10</td>
+          <td>Mock first-occurrence storage</td>
+          <td class="dec"><b>DataStore-backed flag per <code>event_type</code>.</b> Lives at <code>feature/attention/data/store/AttentionCompletionStore.kt</code>. Survives app restart. Reset path goes through this store. v4 swap = replace store reads with API calls — interface unchanged.</td>
+          <td class="ref">§12 (memory rules)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout rule">
+      <div class="label">What this unlocks</div>
+      <p>v1 build chain is fully ungated. Next step: <code>android-feature-navigator</code> → <code>android-feature-architecture</code> → <code>android-spec-to-presentation</code> → <code>android-pre-build-gate</code> → <code>./gradlew assembleMockDebug</code> → install on emulator → run 10 QA scenarios from <code>SCENARIOS_FLOWS_STATES.md §L</code>.</p>
+    </div>
+
+    <div class="callout nuance">
+      <div class="label">What stays locked (v1–v4 non-goals)</div>
+      <ul>
+        <li>No conversation surface (HUMAN_CONVERSATION routes via bell only — doctrine v2)</li>
+        <li>No Level-3 dispatch heads-up activation (gated; built but never fired)</li>
+        <li>No full-screen launchers by default (§9)</li>
+        <li>No client-side first-occurrence tracking — backend-owned (A1, §12)</li>
+        <li>No quiz scoring, streaks, or gamification (§4a, §17)</li>
+        <li>CI banner stays in <code>feature/home/</code>; this feature governs its rules but doesn't own the surface</li>
+      </ul>
+    </div>
+
+    <h2 id="tldr">In 60 seconds</h2>
+    <div class="grid-2">
+      <div class="card">
+        <div class="num">Principle 1</div>
+        <h5>One system, multiple surfaces</h5>
+        <div class="desc">Every attention item — regardless of source — passes through the same classification, priority, and surface selection rules.</div>
+      </div>
+      <div class="card">
+        <div class="num">Principle 2</div>
+        <h5>Three lifetime classes</h5>
+        <div class="desc">Belief break (once, with verification quiz). Task correction (repeatable in task context). Permanent guidance (visible while true).</div>
+      </div>
+      <div class="card">
+        <div class="num">Principle 3</div>
+        <h5>Two primary surfaces</h5>
+        <div class="desc">Home feed = doing. Bell = noticing and routing. Notifications are delivery bridges, not a third surface.</div>
+      </div>
+      <div class="card">
+        <div class="num">Principle 4</div>
+        <h5>No duplication</h5>
+        <div class="desc">Each attention item has ONE owning surface. All others link to it. Bell routes. Banner alerts. Only the owning surface explains.</div>
+      </div>
+      <div class="card" style="grid-column: span 2;">
+        <div class="num">Principle 5</div>
+        <h5>No system internals exposed</h5>
+        <div class="desc">Attention items show <b>consequence</b>, not <b>mechanics</b>. The CSP sees what changed and what to do — never the rules engine, the cron, or the flag.</div>
+      </div>
+    </div>
+
+    <h2 id="owners">What to do · Implementation owners</h2>
+    <table>
+      <thead><tr><th>#</th><th>Action</th><th>Owner</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>Product:</b> Lock the belief-break event list (5 rule-based beliefs for v1)</td><td>Yash</td></tr>
+        <tr><td>2</td><td><b>Backend:</b> Add <code>is_first_occurrence</code> flag to belief-break-eligible events</td><td>Devender</td></tr>
+        <tr><td>3</td><td><b>Frontend:</b> Implement bell with persistence, grouping, read mechanics per §5b spec</td><td>Adit / Mukul</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="s1"><span class="anchor">§1</span>Objective</h2>
+    <p>The attention system exists to do one thing: <b>make the CSP notice the right system truth at the right time, in the right place, with the right intensity.</b></p>
+    <div class="callout forbid">
+      <div class="label">Not</div>
+      <p>It is not a notification system, not an onboarding layer, not a messaging feature.</p>
+    </div>
+    <p>It must help the CSP:</p>
+    <ol>
+      <li>Know what changed</li>
+      <li>Know whether action is needed</li>
+      <li>Know where to go</li>
+      <li>Act without interpretation</li>
+    </ol>
+
+    <h2 id="s2"><span class="anchor">§2</span>Core Principle</h2>
+    <h3>One attention system. Multiple surfaces.</h3>
+    <p>Everything that asks for CSP attention must pass through one common framework, whether it comes from:</p>
+    <ul>
+      <li>Backend / OS state changes</li>
+      <li>Task updates</li>
+      <li>Belief-breaking system events</li>
+      <li>Direct Wiom↔CSP communication</li>
+      <li>Policies / program notices</li>
+    </ul>
+    <div class="callout forbid">
+      <div class="label">Forbidden</div>
+      <p>No separate logic for notifications, adoption events, banners, conversations, or alerts. All are part of one system.</p>
+    </div>
+
+    <h3>No-duplication rule</h3>
+    <p>Each attention item has exactly ONE owning surface. All other surfaces may <b>link to it</b> but must not <b>duplicate its content</b>.</p>
+    <div class="callout rule">
+      <div class="label">Rule</div>
+      <p><b>Bell routes. Banner alerts. Only the owning surface explains.</b></p>
+    </div>
+
+    <table>
+      <thead><tr><th>Item</th><th>Owning surface</th><th>Other surfaces</th></tr></thead>
+      <tbody>
+        <tr><td>Carry fee</td><td>NetBox (Assurance Strip → NetBox drilldown)</td><td>Earnings ledger entry links to NetBox</td></tr>
+        <tr><td>CI program</td><td>CI detail surface</td><td>Home banner links. Quality links. Earnings links.</td></tr>
+        <tr><td>Task state change</td><td>Home feed task card</td><td>Bell may carry lightweight record</td></tr>
+        <tr><td>Wallet HOLD</td><td>Wallet (banner + balance)</td><td>—</td></tr>
+        <tr><td>Policy update</td><td>Policy page</td><td>Bell routes to it</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Owning-surface tie-break</h3>
+<pre><code>If item requires immediate execution on a task → task surface owns it.
+Else if item is a governed state → its program/module surface owns it.
+Bell may route but never own.</code></pre>
+
+    <div class="callout example">
+      <div class="label">Example · CI activation</div>
+      <p>CI activation affects quality + earnings + routing. But CI is a governed program state → <b>CI surface owns it</b>. Quality links to it. Earnings links to it. Bell does not own it (CI has its own banner).</p>
+    </div>
+
+    <h2 id="s3"><span class="anchor">§3</span>Source Classes</h2>
+    <p>Every attention item belongs to one of these source classes:</p>
+    <table>
+      <thead><tr><th>#</th><th>Source class</th><th>What it covers</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>TASK_EVENT</b></td><td>A task changed in a way that may affect action</td><td>New install, slot accepted, customer rescheduled</td></tr>
+        <tr><td>2</td><td><b>SYSTEM_STATE</b></td><td>A system state changed and the CSP should know</td><td>Quality at risk, payout frozen, carry fee started</td></tr>
+        <tr><td>3</td><td><b>HUMAN_CONVERSATION</b> <span class="pill tbd">v1 routes via bell</span></td><td>Wiom sent or received a message that materially changes action, constraint, or operating context</td><td>Ops message about specific task, policy clarification</td></tr>
+        <tr><td>4</td><td><b>PROGRAM_STATE</b></td><td>A governed system program became active or changed</td><td>CI active, CI recovery confirmed</td></tr>
+        <tr><td>5</td><td><b>REFERENCE_CHANGE</b></td><td>Policy or account information changed and the CSP should see it</td><td>Policy update, payout rule change</td></tr>
+      </tbody>
+    </table>
+    <div class="callout nuance">
+      <div class="label">v1 nuance · Conversation surface</div>
+      <p>Framework includes <b>HUMAN_CONVERSATION</b> for architectural completeness. In v1, human messages route through <b>bell → deep-link to relevant surface</b> (task drilldown, CI detail, etc.). Dedicated conversation surface deferred to v2.</p>
+    </div>
+
+    <h2 id="s4"><span class="anchor">§4</span>Lifetime Classes</h2>
+    <p>Every attention item must be classified by <b>lifetime</b>, not just by event type.</p>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="num">A</div>
+        <h5>Belief Break</h5>
+        <div class="desc"><b>Once, with verification.</b> Used to break an old mental model the first time it happens. Inform + quiz = one atomic moment. Never repeated.</div>
+      </div>
+      <div class="card">
+        <div class="num">B</div>
+        <h5>Task Correction</h5>
+        <div class="desc"><b>Repeatable in context.</b> Used when an execution error or state issue recurs on a task. Stays in task context.</div>
+      </div>
+      <div class="card">
+        <div class="num">C</div>
+        <h5>Permanent Guidance</h5>
+        <div class="desc"><b>Continuous.</b> Used for state truths that must remain visible while true. No one-time logic. No educational framing.</div>
+      </div>
+    </div>
+
+    <h3>A · Belief Break — once, with verification</h3>
+    <p><b>Examples:</b> First carry fee · First bonus loss · First routing drop · First CI activation</p>
+
+    <div class="flow">
+      <div class="step"><div class="dot">1</div><div class="body"><b>Event fires with <code>is_first_occurrence = true</code></b><span>Backend produces the flag — client never tracks this.</span></div></div>
+      <div class="arrow">↓</div>
+      <div class="step"><div class="dot">2</div><div class="body"><b>INFORM screen</b><span>One-time screen explaining what changed, why, consequence.</span></div></div>
+      <div class="arrow">↓</div>
+      <div class="step"><div class="dot">3</div><div class="body"><b>CSP taps <span class="hi-text">[ठीक है]</span></b><span>Inline transition — same flow, next screen. NOT a separate entry point.</span></div></div>
+      <div class="arrow">↓</div>
+      <div class="step"><div class="dot">4</div><div class="body"><b>VERIFY · quiz appears inline (mandatory)</b><span>One question, 2–3 options. 5 seconds. No skip. No bell fallback.</span></div></div>
+      <div class="arrow">↓</div>
+      <div class="step"><div class="dot">5</div><div class="body"><b>Right → done. Wrong → correction shown, then complete.</b><span>Backend marks belief break complete for this CSP + event type. Never shown again.</span></div></div>
+    </div>
+
+    <div class="callout rule">
+      <div class="label">Rules</div>
+      <ul>
+        <li>One-time per event type per CSP</li>
+        <li>Never repeated globally unless explicit reset condition exists</li>
+        <li><code>is_first_occurrence</code> must be in the event payload from backend — client never tracks this <b>(A1)</b></li>
+      </ul>
+    </div>
+
+    <h3>B · Task Correction — repeatable in context</h3>
+    <p><b>Examples:</b> Install delayed · Complaint delay · Slot changed · Service escalated</p>
+    <div class="callout rule">
+      <div class="label">Rules</div>
+      <ul>
+        <li>May repeat per task or per occurrence</li>
+        <li>Must stay in task context</li>
+        <li>Must not become a recurring global interrupt after first belief-break</li>
+      </ul>
+    </div>
+
+    <h3>C · Permanent Guidance — continuous</h3>
+    <p><b>Examples:</b> Quality state (Assurance Strip) · Carry fee ongoing (NetBox) · CI active (Home banner + CI surface) · Bonus state (Earnings) · Wallet state (Wallet banner)</p>
+    <div class="callout rule">
+      <div class="label">Rules</div>
+      <ul>
+        <li>Visible while true</li>
+        <li>No one-time logic</li>
+        <li>No educational framing</li>
+        <li>Part of the product, not onboarding</li>
+        <li>Disappears when state ends — <b>no "completed" celebration</b></li>
+      </ul>
+    </div>
+
+    <h2 id="s4a"><span class="anchor">§4a</span>Belief Break Verification (Quiz)</h2>
+    <div class="callout">
+      <div class="label">Definition</div>
+      <p><b>Quiz is not a feature. Quiz is the verification step of a belief break.</b></p>
+    </div>
+    <p>
+      <span class="v1lock">PC-3 · fires foreground only</span>
+      <span class="v1lock">PC-4 · doctrine kept · no retry</span>
+      <span class="v1lock">PC-9 · QA reset = panel + deep-link</span>
+      <span class="v1lock">PC-10 · DataStore per event_type</span>
+    </p>
+
+    <h3>Constraints</h3>
+    <table>
+      <thead><tr><th>Constraint</th><th>Rule</th></tr></thead>
+      <tbody>
+        <tr><td><b>When</b></td><td>Only on belief-break events. Never on task corrections or permanent guidance.</td></tr>
+        <tr><td><b>Frequency</b></td><td>Once per event type per CSP. Forever. No repetition. No "refresh quiz."</td></tr>
+        <tr><td><b>Length</b></td><td>One question. Not two. Not three. <b>One.</b></td></tr>
+        <tr><td><b>Delivery</b></td><td>Inline — immediately after inform dismiss (same flow, next screen). Mandatory. No skip.</td></tr>
+        <tr><td><b>Blocking</b></td><td>One question, 2–3 options. 5 seconds. Not "blocking execution" — completing the belief break.</td></tr>
+        <tr><td><b>Format</b></td><td>Binary or single-select (2–3 options). Never free text. Never multi-step.</td></tr>
+        <tr><td><b>Scoring</b></td><td>No scores. No streaks. No gamification. Right = done. Wrong = re-inform once.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Flow</h3>
+<pre><code>INFORM (one-time screen):
+  "[what changed] + [why] + [consequence]"
+  [ठीक है]   ← tap
+
+  ↓ (same flow, next screen — NOT a separate entry point)
+
+QUIZ (inline, mandatory):
+  ┌─────────────────────────────────────────┐
+  │ [question about the new truth]          │
+  │                                         │
+  │  ○ [wrong option]                       │
+  │  ○ [correct option]                     │
+  │  ○ [wrong option]                       │
+  │                                         │
+  │  [जवाब दें]                              │
+  └─────────────────────────────────────────┘
+
+ANSWER → RIGHT → "✓ सही" — belief break complete. Never again.
+ANSWER → WRONG → correction shown + correct answer highlighted.
+                  [ठीक है] → belief break complete. Never again.</code></pre>
+
+    <div class="quiz-mock hi-text">
+      <div class="q">कैरी शुल्क कब रुकेगा?</div>
+      <div class="opt"><div class="radio"></div><div>जब अगला महीना आएगा</div></div>
+      <div class="opt correct"><div class="radio"></div><div>जब NetBox इंस्टॉल हो जाएगा</div></div>
+      <div class="opt"><div class="radio"></div><div>जब Wiom से बात होगी</div></div>
+      <div class="cta">जवाब दें</div>
+    </div>
+
+    <div class="callout forbid">
+      <div class="label">Absolute</div>
+      <p><b>No skip. No <span class="hi-text">"बाद में."</span> No bell fallback.</b> One question, 5 seconds, mandatory. Inform + quiz together are one atomic belief-break moment. Separating them weakens both.</p>
+    </div>
+
+    <h3>v1 Belief-Break Events <span class="pill locked">Locked list</span></h3>
+    <table>
+      <thead><tr><th>#</th><th>Belief-break</th><th>Old model</th><th>New model</th><th>Quiz question</th><th>Correct answer</th><th>Fires when</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td><td>Idle NetBox = daily cost</td>
+          <td>Idle device has no cost</td><td>Unused asset = daily loss until installed</td>
+          <td class="hi-text">कैरी शुल्क कब रुकेगा?</td>
+          <td class="hi-text">जब NetBox इंस्टॉल हो जाएगा</td>
+          <td>First NetBox assigned</td>
+        </tr>
+        <tr>
+          <td>2</td><td>Withdrawals are governed</td>
+          <td>My money, I take whenever</td><td>2 times/week, governed days</td>
+          <td class="hi-text">पैसे कब निकाल सकते हैं?</td>
+          <td class="hi-text">हफ़्ते में 2 बार, तय दिनों पर</td>
+          <td>First earnings credited</td>
+        </tr>
+        <tr>
+          <td>3</td><td>Recharge earns ₹300</td>
+          <td>Unclear payout model</td><td>Direct: recharge → ₹300</td>
+          <td class="hi-text">रिचार्ज होने पर कितना मिलेगा?</td>
+          <td class="hi-text">₹300 हर रिचार्ज पर</td>
+          <td>First connection activated</td>
+        </tr>
+        <tr>
+          <td>4</td><td>NetBox pickup earns ₹50</td>
+          <td>Pickup is unpaid chore</td><td>Pickup is compensated</td>
+          <td class="hi-text">पिकअप करने पर कितना मिलेगा?</td>
+          <td class="hi-text">₹50 हर पिकअप पर</td>
+          <td>First pickup task assigned</td>
+        </tr>
+        <tr>
+          <td>5</td><td>Quality governs bonus + routing</td>
+          <td>Bonus is fuzzy, work comes regardless</td><td>Quality directly changes money and future work</td>
+          <td class="hi-text">Quality का बोनस और काम पर क्या असर है?</td>
+          <td class="hi-text">अच्छी quality = ज़्यादा बोनस + ज़्यादा काम</td>
+          <td>Onboarding or first quality evaluation</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout nuance">
+      <div class="label">Five rules. Five questions.</div>
+      <p>All proactive — fired <b>before</b> the consequence, not after. This is the v1 belief-break inventory. Not eternal truth. Product may add or modify based on field results. Framework governs HOW belief breaks work. This list governs WHICH rules are belief-broken in v1.</p>
+    </div>
+
+    <div class="callout forbid">
+      <div class="label">What these are NOT</div>
+      <p><b>Outcome events.</b> "First bonus = 0" or "first routing drop" are <b>proof moments</b> — they confirm the rule, they don't teach it. The belief break teaches the rule. The first real consequence says "see? The rule is real."</p>
+    </div>
+
+    <h3>Proof moments <span class="pill locked">Level 1 only · no quiz</span></h3>
+    <p>
+      <span class="v1lock">PC-5 · 3dp side-bar · calm tone · 7-day decay</span>
+    </p>
+    <table>
+      <thead><tr><th>Proof moment</th><th>What CSP sees</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td>First carry fee debit</td><td class="hi-text">Highlighted ledger entry: "−₹20 कैरी शुल्क"</td><td>Earnings ledger</td></tr>
+        <tr><td>First ₹300 credit</td><td class="hi-text">Highlighted ledger entry: "+₹300 रिचार्ज"</td><td>Earnings ledger</td></tr>
+        <tr><td>First ₹50 pickup credit</td><td class="hi-text">Highlighted ledger entry: "+₹50 पिकअप"</td><td>Earnings ledger</td></tr>
+        <tr><td>First blocked withdrawal</td><td class="hi-text">Disabled CTA + reason: "अगला दिन: बुधवार"</td><td>Wallet</td></tr>
+        <tr><td>First bonus = 0 or reduced</td><td>Earnings bonus block shows outcome</td><td>Earnings drilldown</td></tr>
+        <tr><td>First routing reduction</td><td class="hi-text">"नया काम अभी कम मिलेगा"</td><td>CI banner / quality</td></tr>
+      </tbody>
+    </table>
+    <p>Proof moments are <b>Level 1 (feed only)</b>. No quiz. No interrupt. Just a highlighted entry that says "remember the rule? Here it is working."</p>
+
+    <h3>What this does NOT become</h3>
+    <table>
+      <thead><tr><th>Forbidden</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Quiz after every task completion</td><td>Training, not belief break</td></tr>
+        <tr><td>Multi-question assessment</td><td>Pathshala, not app</td></tr>
+        <tr><td>Mandatory quiz before work starts</td><td>Blocks execution — belief break fires at rule-relevant moment, not at app open</td></tr>
+        <tr><td>Skippable quiz</td><td>Defeats verification. One question, 5 seconds, mandatory.</td></tr>
+        <tr><td>Recurring quiz for same concept</td><td>Belief breaks once</td></tr>
+        <tr><td>Quiz with scoring/gamification</td><td>AP9 — no gamification</td></tr>
+        <tr><td>Quiz as a section in drilldown</td><td>Inline after inform, not a surface element</td></tr>
+        <tr><td>Outcome events as belief breaks</td><td>Teach the rule BEFORE the consequence, not after</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Implementation owners</h3>
+    <table>
+      <thead><tr><th>Component</th><th>Owner</th></tr></thead>
+      <tbody>
+        <tr><td>Which events are belief-break-eligible</td><td>Product (locked list above)</td></tr>
+        <tr><td><code>is_first_occurrence</code> flag per event type per CSP</td><td>Backend (each OS that produces belief-break events)</td></tr>
+        <tr><td>Quiz question + options per event type</td><td>Copy Agent (locked per event type, Hindi)</td></tr>
+        <tr><td>Quiz delivery</td><td>Inline mandatory — same flow as inform screen. No bell.</td></tr>
+        <tr><td>Answer recording</td><td>Backend (not client)</td></tr>
+        <tr><td>Re-inform on wrong answer</td><td>Same inform mechanism, once more</td></tr>
+        <tr><td>Completion marking</td><td>Backend marks belief break complete for this CSP + event type</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="s5"><span class="anchor">§5</span>Attention Channels</h2>
+    <p>The CSP app has <b>two primary attention channels</b> and one delivery mechanism.</p>
+    <p>
+      <span class="v1lock">PC-1 · bell icon, top app bar</span>
+      <span class="v1lock">PC-2 · home shell only</span>
+      <span class="v1lock">PC-6 · 7-day archive</span>
+      <span class="v1lock">PC-8 · tap-only marks read</span>
+    </p>
+
+    <div class="surface-row">
+      <div><div class="name">§5a · Home Feed</div><div class="role hi-text" style="color:var(--accent);font-weight:600;">= execution attention</div></div>
+      <div>
+        <div class="role">The operational work queue. Things requiring action, task-bound urgency, current work that should be done or inspected now.</div>
+        <p style="margin-top:8px;font-size:13px;"><b>Examples:</b> install request, service ticket, slot accepted, return pending, task state changes that change next action.</p>
+        <div class="callout rule" style="margin-top:8px;"><div class="label">Rule</div><p>Home feed is for <b>doing</b>. If CSP can act on it as work right now → Home feed.</p></div>
+      </div>
+    </div>
+
+    <div class="surface-row">
+      <div><div class="name">§5b · Bell</div><div class="role" style="color:var(--accent);font-weight:600;">= cross-surface attention inbox</div></div>
+      <div>
+        <div class="role">Routing layer for important attention whose <b>truth lives elsewhere</b>.</div>
+        <p style="margin-top:8px;font-size:13px;"><b>Should contain:</b></p>
+        <ul style="font-size:13px;margin-top:0;">
+          <li>Direct Wiom messages (v2)</li>
+          <li>Policy updates</li>
+          <li>Payout/account clarifications</li>
+          <li>First-time awareness for non-task, non-belief-break events</li>
+          <li>Important cross-surface alerts</li>
+        </ul>
+        <div class="callout forbid" style="margin-top:8px;">
+          <div class="label">Bell does NOT contain</div>
+          <ul>
+            <li>CI awareness (CI has its own Home banner — banner IS the attention mechanism)</li>
+            <li>Task work (that's Home feed)</li>
+            <li>Permanent guidance states (those live in their owning surfaces)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <h3>Bell specification</h3>
+    <table>
+      <thead><tr><th>Property</th><th>Rule</th></tr></thead>
+      <tbody>
+        <tr><td><b>Badge count</b></td><td>Unread items only. Per-item, not per-source-class.</td></tr>
+        <tr><td><b>Persistence</b></td><td>Items persist until: (a) tapped/read, AND (b) underlying state resolved. Policy items persist until tapped.</td></tr>
+        <tr><td><b>Grouping</b></td><td>Same event type within 1 hour → grouped. <span class="hi-text">"5 नए रिचार्ज"</span> not 5 separate items. Different event types → separate items always.</td></tr>
+        <tr><td><b>Read/unread</b></td><td>Tapping marks read. Badge decrements. Item stays in list (greyed) until state resolves or 7 days, whichever is first.</td></tr>
+        <tr><td><b>Max items</b></td><td>50 items max. Oldest auto-archived. If &gt;50, CSP is not checking bell — problem is upstream, not in bell.</td></tr>
+        <tr><td><b>Ordering</b></td><td>Latest first. Always. No priority reordering within bell — priority determines whether something ENTERS bell, not where it sits.</td></tr>
+        <tr><td><b>Empty state</b></td><td class="hi-text">"कोई नई सूचना नहीं" — neutral, not celebratory.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="surface-row">
+      <div><div class="name">§5c · Push / Notification</div><div class="role" style="color:var(--accent);font-weight:600;">= delivery bridge</div></div>
+      <div>
+        <div class="role">Notifications are <b>NOT a third logic layer</b>. They are delivery outputs from the same attention framework. Push notification = transport mechanism for getting attention when app is backgrounded.</div>
+        <div class="callout rule" style="margin-top:8px;"><div class="label">Rule</div><p>Notification is an attention bridge into the same object, not a second workflow. Same identity line, same latest attention line, compact form, tap → exact owning surface via deep-link.</p></div>
+      </div>
+    </div>
+
+    <h2 id="s6"><span class="anchor">§6</span>Surface Selection Rules</h2>
+    <p>For every attention item, ask: <b>Can the CSP act on this as work right now?</b></p>
+    <table>
+      <thead><tr><th>Answer</th><th>Surface</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td>Yes</td><td><b>Home feed</b></td><td>New install task, service ticket</td></tr>
+        <tr><td>No, but should notice</td><td><b>Bell</b></td><td>Policy update, Wiom message about payout delay</td></tr>
+        <tr><td>Permanent state truth</td><td><b>Owning surface</b> (Assurance Strip, Wallet, CI)</td><td>Quality chip, Wallet HOLD, CI banner</td></tr>
+        <tr><td>Both action + notice</td><td>Primary in Home feed. Bell may carry lightweight record ONLY if it helps persistence/retrieval.</td><td>Urgent service task → feed card + bell backup</td></tr>
+      </tbody>
+    </table>
+    <div class="callout nuance">
+      <div class="label">CI-specific rule</div>
+      <p>CI awareness uses <b>Home banner, NOT bell</b>. Banner is non-dismissible, persistent while active, and taps to CI surface. Adding CI to bell would duplicate the banner's job.</p>
+    </div>
+
+    <h2 id="s7"><span class="anchor">§7</span>Notification Intensity Ladder</h2>
+    <p>Three levels only.</p>
+    <p>
+      <span class="v1lock">PC-7 · identity full · attention truncated 60ch</span>
+    </p>
+    <div class="grid-3">
+      <div class="level-card l1">
+        <div class="lvl">LEVEL 1</div>
+        <h5>Feed only</h5>
+        <p style="font-size:13px;color:var(--ink-soft);margin:6px 0 8px;">No push, no sound, no haptic.</p>
+        <ul>
+          <li>Passive updates</li>
+          <li>Low-stakes task state changes</li>
+          <li>History / non-actionable detail additions</li>
+          <li>Ongoing states already visible in product surfaces</li>
+        </ul>
+      </div>
+      <div class="level-card l2">
+        <div class="lvl">LEVEL 2</div>
+        <h5>Push · silent or light haptic</h5>
+        <p style="font-size:13px;color:var(--ink-soft);margin:6px 0 8px;">CSP should notice — no hard interruption.</p>
+        <ul>
+          <li>Normal new task</li>
+          <li>Slot accepted, reschedule, reminder</li>
+          <li>Non-urgent service state update</li>
+          <li>First important program/policy notice</li>
+          <li>Belief-break inform + quiz delivery</li>
+        </ul>
+      </div>
+      <div class="level-card l3">
+        <div class="lvl">LEVEL 3 <span class="pill gated">GATED · not active in v1</span></div>
+        <h5>Strong attention</h5>
+        <p style="font-size:13px;color:var(--ink-soft);margin:6px 0 8px;">Heads-up over other apps, sound, vibration, strong in-app banner.</p>
+        <ul>
+          <li>New install in dispatch mode</li>
+          <li>Urgent same-day service</li>
+          <li>Immediate deadline breach</li>
+          <li>Severe blocking financial state</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout forbid">
+      <div class="label">v1 gate · why Level 3 is OFF</div>
+      <p>Your CSP is a <b>territory partner with 15–20 tasks/day</b>, not a gig worker responding to dispatch. Level 3 (heads-up + sound + vibration) reframes the app as a job controller, conflicting with the Operational Stewardship Model. Gate it until dispatch mode is a deliberate product choice. Until a family is explicitly designated as dispatch, <b>maximum intensity = Level 2</b>.</p>
+    </div>
+
+    <h2 id="s8"><span class="anchor">§8</span>Install and Service Attention Rules</h2>
+    <h3>Install</h3>
+    <ul>
+      <li><b>v1 (non-dispatch):</b> Level 2. Push notification. Tap → task drilldown.</li>
+      <li><b>Future (if dispatch mode activated):</b> Level 3. Heads-up over other apps. Sound + haptic. Tap → task drilldown directly. <b>Do NOT</b> use Level 3 for every later update — only for new arrival.</li>
+    </ul>
+    <h3>Service</h3>
+    <p>Level 2 for most service tasks. Level 3 consideration ONLY for:</p>
+    <ul>
+      <li>Same-day or overdue service states</li>
+      <li>Active customer pain</li>
+      <li>Urgent escalation</li>
+    </ul>
+    <p style="font-size:13px;color:var(--muted);">Same gate applies: Level 3 only when dispatch mode is activated.</p>
+
+    <h2 id="s9"><span class="anchor">§9</span>Full-Screen vs Heads-Up</h2>
+    <p><b>Default:</b> Use heads-up over other apps for dispatch-level arrivals (when Level 3 is activated).</p>
+    <div class="callout forbid">
+      <div class="label">Do NOT auto-launch full-screen by default</div>
+      <p>Full-screen reserved for very rare cases where:</p>
+      <ol>
+        <li>Action is immediately required</li>
+        <li>Delay causes real harm</li>
+        <li>Heads-up is not enough</li>
+        <li>The event class is deliberately treated as dispatch-critical</li>
+      </ol>
+    </div>
+
+    <h2 id="s10"><span class="anchor">§10</span>Outside Notification Pattern</h2>
+    <p>Notification / heads-up should feel like <b>the same task object</b> as Home feed. Use:</p>
+    <ul>
+      <li>Same identity line</li>
+      <li>Same latest attention line</li>
+      <li>Compact form</li>
+      <li>Tap → exact task drilldown or owning surface</li>
+    </ul>
+    <div class="callout rule">
+      <div class="label">Rule</div>
+      <p>Notification is an attention bridge into the same object, <b>not a second workflow</b>.</p>
+    </div>
+
+    <h2 id="s11"><span class="anchor">§11</span>Stable Layout Integration</h2>
+    <div class="callout nuance">
+      <div class="label">Scope</div>
+      <p>This rule applies to <b>task drilldowns and module execution surfaces only</b>. Home feed, bell, banners, and conditional surfaces (CI) follow their own visibility rules.</p>
+    </div>
+    <h3>For drilldowns and execution surfaces</h3>
+    <p><b>Stable spine, elastic payload.</b> The core section structure is always present, always in the same order. Content density varies by family and state. Sections never appear, disappear, or reorder. CSP builds muscle memory — "executor is always the 6th thing I see." Never "where did that section go?"</p>
+    <div class="callout rule">
+      <div class="label">Only permitted shift</div>
+      <p>CTA bar hides when zero actions. <b>This is the only permitted layout shift.</b></p>
+    </div>
+    <p><b>Elastic payload means:</b> content density varies by family and state (Install briefing = 3 lines, Restore briefing = full diagnostic block).</p>
+
+    <h3>For other surfaces (not drilldowns)</h3>
+    <ul>
+      <li><b>Home feed:</b> items appear/disappear as tasks arrive/complete. That's the feed's nature, not a layout shift.</li>
+      <li><b>Bell:</b> items accumulate and archive. Expected.</li>
+      <li><b>Banners (CI, HOLD):</b> appear when state is active, disappear when resolved. Conditional presence is the design — these are state overlays, not permanent sections.</li>
+    </ul>
+
+    <h2 id="s12"><span class="anchor">§12</span>Memory Rules</h2>
+
+    <h3>First occurrence memory · belief-break events</h3>
+    <ul>
+      <li>One-time per event type per CSP</li>
+      <li>Backend tracks via <code>is_first_occurrence</code> flag in event payload</li>
+      <li>Client NEVER tracks first occurrence <b>(A1 — app renders, never decides)</b></li>
+      <li>Each OS that produces belief-break-eligible events must include this flag</li>
+    </ul>
+
+    <h3>Task occurrence memory · task correction events</h3>
+    <ul>
+      <li>Per task / per occurrence</li>
+      <li>Backend tracks per <code>task_id</code></li>
+    </ul>
+
+    <h3>State persistence · permanent guidance</h3>
+    <ul>
+      <li>Shown while true</li>
+      <li>Disappears when state ends</li>
+      <li>No "completed" confirmation when state resolves</li>
+    </ul>
+
+    <h3>Quiz completion memory</h3>
+    <ul>
+      <li>Backend records: <code>csp_id + event_type + answered + correct/wrong</code></li>
+      <li>Wrong answer: correction shown inline, then marked complete (no re-inform cycle)</li>
+      <li>Once marked complete → never resurfaces</li>
+      <li>Client reads completion status from backend, never stores locally</li>
+    </ul>
+
+    <h2 id="s13"><span class="anchor">§13</span>Priority Resolution</h2>
+    <p>If multiple attention triggers happen together, resolve in this order:</p>
+    <table>
+      <thead><tr><th>Priority</th><th>Category</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Immediate customer/service harm</td><td>Urgent service task, active customer pain</td></tr>
+        <tr><td>2</td><td>New work arrival</td><td>New install, new service ticket</td></tr>
+        <tr><td>3</td><td>Blocking money / system state</td><td>Wallet HOLD, payout frozen</td></tr>
+        <tr><td>4</td><td>Program / policy / communication</td><td>CI activation, policy update</td></tr>
+        <tr><td>5</td><td>Low-stakes updates</td><td>Task status change, history addition</td></tr>
+      </tbody>
+    </table>
+    <p>Only the highest-priority item gets interruptive treatment at a given moment. Others:</p>
+    <ul>
+      <li>Enter feed (if actionable work)</li>
+      <li>Enter bell (if notice/routing)</li>
+      <li>Remain in permanent state surfaces (if ongoing truth)</li>
+    </ul>
+
+    <h2 id="s14"><span class="anchor">§14</span>Capability Intervention (CI) in the Framework</h2>
+    <p>CI belongs in the same attention framework.</p>
+
+    <h3>Touchpoints</h3>
+    <div class="grid-3">
+      <div class="card"><div class="num">1</div><h5>Home banner</h5><div class="desc">Awareness · support-first: <span class="hi-text">"Wiom मदद करेगा"</span></div></div>
+      <div class="card"><div class="num">2</div><h5>CI surface</h5><div class="desc">State + support + what to do + what happens next</div></div>
+      <div class="card"><div class="num">3</div><h5>Earnings ledger</h5><div class="desc">Support money truth (visually distinct from normal earnings)</div></div>
+    </div>
+
+    <div class="callout rule">
+      <div class="label">Rules</div>
+      <ul>
+        <li>CI appears only when <code>ci_state = INTERVENTION_ACTIVE</code></li>
+        <li>No drawer item</li>
+        <li>No permanent placeholder</li>
+        <li>No bell item (banner IS the attention mechanism)</li>
+        <li>Banner is support-first, not punishment-first</li>
+        <li>Quality links to CI, CI links back to Quality, Earnings links to CI</li>
+        <li>On terminal state: all CI UI disappears. <b>No completion screen.</b></li>
+      </ul>
+    </div>
+
+    <div class="callout nuance">
+      <div class="label">CI is NOT a belief-break event</div>
+      <p>It's a program state — governed by permanent guidance (banner while active, CI surface for details). CSP doesn't need to "believe in" CI before it happens. They need to understand it when it happens.</p>
+      <ul>
+        <li>Home banner appears when <code>INTERVENTION_ACTIVE</code> (permanent guidance)</li>
+        <li>CI detail surface explains state, support, action, outcomes</li>
+        <li>No quiz. No belief-break treatment.</li>
+        <li>Banner disappears on terminal state.</li>
+      </ul>
+    </div>
+
+    <h2 id="s15"><span class="anchor">§15</span>Direct Wiom↔CSP Communication</h2>
+    <p>Direct conversations are part of the same framework as <b>HUMAN_CONVERSATION</b> source type.</p>
+
+    <h3>Routing</h3>
+    <ul>
+      <li><b>Task-specific conversation</b> → Attach to task context → May create task attention update in feed</li>
+      <li><b>Non-task but important conversation</b> → Bell item → Deep-link to conversation thread / owning surface</li>
+    </ul>
+
+    <h3>Admission rule</h3>
+    <div class="callout rule">
+      <div class="label">Rule</div>
+      <p><b>Human messages may enter the bell only if they materially change action, consequence, or operating context.</b> Without this rule, bell becomes a message dump.</p>
+    </div>
+    <table>
+      <thead><tr><th>Enters bell</th><th>Does NOT enter bell</th></tr></thead>
+      <tbody>
+        <tr><td class="hi-text">"आपका payout KYC issue से रुका है"</td><td>"Hi, hope you're doing well"</td></tr>
+        <tr><td class="hi-text">"NB-4821 का customer cancel कर रहा है"</td><td>"Monthly update: everything looks good"</td></tr>
+        <tr><td class="hi-text">"नई policy: carry fee rate change"</td><td>Generic motivational messages</td></tr>
+        <tr><td>Task-specific instruction that changes action</td><td>Status confirmations with no new information</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <div class="label">Test</div>
+      <p>"Does this message change what the CSP <b>does</b>, what <b>consequence</b> they face, or what they need to know to <b>operate</b>?" If no → do not create a bell item.</p>
+    </div>
+    <div class="callout nuance">
+      <div class="label">v1 note</div>
+      <p>Conversation surface is TBD. In v1, human messages route through bell → deep-link to relevant existing surface. Dedicated conversation surface deferred to v2.</p>
+    </div>
+
+    <h2 id="s16"><span class="anchor">§16</span>Help</h2>
+    <p>Help is not universal. It should not become a parallel comfort layer.</p>
+    <div class="callout rule">
+      <div class="label">Rules</div>
+      <ul>
+        <li>Help is never an interruptive attention surface — no push notifications, no banners, no modals</li>
+        <li>Where included in drilldowns, it appears in a stable tertiary position (collapsed, bottom of Zone C)</li>
+        <li>Whether a specific drilldown includes help is a product decision per surface, not a framework invariant</li>
+        <li>Task-specific help belongs near action (inside drilldown collapsed section)</li>
+        <li>Global support lives in app shell (drawer → <span class="hi-text">सहायता</span>)</li>
+      </ul>
+    </div>
+    <div class="callout forbid">
+      <div class="label">Do not</div>
+      <p>Make Help a primary attention surface. Push help notifications. Add help banners. Use help as a belief-break mechanism (that's §4a's job).</p>
+    </div>
+
+    <h2 id="s17"><span class="anchor">§17</span>What the System Must Never Do</h2>
+    <div class="callout forbid">
+      <div class="label">Absolute prohibitions</div>
+      <ul>
+        <li>Never let the client decide event truth</li>
+        <li>Never let Firebase or notification transport define policy</li>
+        <li>Never make bell a second work queue</li>
+        <li>Never duplicate the same explanation across multiple surfaces</li>
+        <li>Never use sound/haptic for everything (Level 3 gated)</li>
+        <li>Never repeat first-time belief-break interrupts forever</li>
+        <li>Never expose internal mechanics CSPs can optimize against</li>
+        <li>Never create two separate attention systems for system events and human messages</li>
+        <li>Never show/hide drilldown sections based on attention state (stable layout)</li>
+        <li>Never let quiz become training, gamification, or recurring assessment</li>
+        <li>Never make belief-break quiz skippable — one question, mandatory, 5 seconds</li>
+        <li>Never admit human messages to bell without the material-change test (§15)</li>
+        <li>Never let Help become an interruptive attention surface</li>
+      </ul>
+    </div>
+
+    <h2 id="s18"><span class="anchor">§18</span>Implementation Architecture</h2>
+<pre><code>OS / backend state change
+  → event trigger check
+  → source classification (§3)
+  → lifetime classification (§4)
+  → is_first_occurrence check (belief break only — backend)
+  → priority resolution (§13)
+  → surface decision: feed / bell / banner / owning surface (§6)
+  → intensity decision: none / push / heads-up / strong (§7)
+  → render</code></pre>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="num">Backend owns</div>
+        <h5>Truth + policy</h5>
+        <ul style="font-size:13px;color:var(--ink-soft);">
+          <li>Event trigger</li>
+          <li><code>is_first_occurrence</code> flag</li>
+          <li>Lifetime class</li>
+          <li>Priority</li>
+          <li>Payload (display strings, not enums)</li>
+          <li>Deep-link</li>
+          <li>Quiz questions + correct answers</li>
+          <li>Quiz completion tracking</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="num">App owns</div>
+        <h5>Render + navigate</h5>
+        <ul style="font-size:13px;color:var(--ink-soft);">
+          <li>Rendering</li>
+          <li>Foreground behavior</li>
+          <li>Navigation</li>
+          <li>In-app placement</li>
+          <li>Bell read/unread state (synced to backend)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="num">Delivery (FCM)</div>
+        <h5>Transport only</h5>
+        <ul style="font-size:13px;color:var(--ink-soft);">
+          <li>Transport only</li>
+          <li>No policy decisions</li>
+          <li>No content decisions</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="s19"><span class="anchor">§19</span>Final Lock</h2>
+    <div class="callout rule">
+      <div class="label">Doctrine</div>
+      <p style="font-size:15px;line-height:1.7;">
+        <b>One attention system. One source of truth. One set of rules</b> for when to interrupt, when to repeat in context, and when to remain permanently visible.
+      </p>
+      <p style="font-size:15px;line-height:1.7;">
+        <b>Home feed is for doing. Bell is for noticing and routing. Notifications are only delivery bridges. Belief breaks once. Mandatory verification confirms. Behavior is shaped forever.</b>
+      </p>
+    </div>
+
+    <div class="footer">
+      <div><b>Unified Attention Framework v1.3 + v1.4 amendment</b></div>
+      <div class="versions" style="margin-top:8px;">
+        v1.0: Consultant's original framework.<br/>
+        v1.1: Quiz verification. Bell spec. Level 3 gated. Stable layout integration. No-duplication rule. CI bell exclusion. <code>is_first_occurrence</code> backend contract. HUMAN_CONVERSATION deferred.<br/>
+        v1.2: Quiz inline-first. Stable layout scoped to drilldowns. Help tertiary not universal. Owning surface tie-break. Human conversation admission rule.<br/>
+        v1.3: Quiz mandatory (no skip, no bell fallback). Belief-break list corrected: 5 rule-based beliefs (not outcome events). Proof moments defined as separate non-quiz layer. Wrong-answer flow simplified.<br/>
+        v1.4 (2026-04-30): Six amendments. Schema: <code>is_first_occurrence</code> → <code>occurrence_number</code> (int, 1-indexed). Intensity ladder split: Level 2a (silent) + 2b (sound + vibration); Level 3 redefined as 2×2 matrix (sound × dismissibility) — provisioned, none active. New §8 install/service/pickup rules. New §8a notification reference table (14 scenarios). New SLA breach repeat reminder (1 repeat, 15 min before, server-gated).
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>
